@@ -10,6 +10,10 @@ import {NgxMatTimepickerTimeLocalizerPipe} from "../../pipes/ngx-mat-timepicker-
 import {NgxMatTimepickerAutofocusDirective} from "../../directives/ngx-mat-timepicker-autofocus.directive";
 
 function retainSelection(this: HTMLInputElement) {
+    if (this.type === "number") {
+        return;
+    }
+
     this.selectionStart = this.selectionEnd;
 }
 
@@ -27,6 +31,7 @@ function retainSelection(this: HTMLInputElement) {
     ]
 })
 export class NgxMatTimepickerDialControlComponent implements AfterViewInit, OnDestroy {
+    private _dialInput: HTMLInputElement | null = null;
 
     private get _selectedTime(): NgxMatTimepickerClockFace | undefined {
         if (!!this.time) {
@@ -60,7 +65,15 @@ export class NgxMatTimepickerDialControlComponent implements AfterViewInit, OnDe
 
     @Output() unfocused = new EventEmitter<void>();
 
-    constructor(private _elRef: ElementRef, private _timeParserPipe: NgxMatTimepickerParserPipe) {
+    NgxMatTimepickerUnits = NgxMatTimepickerUnits;
+
+    constructor(private _elRef: ElementRef,
+                private _timeParserPipe: NgxMatTimepickerParserPipe,
+                private _timeLocalizerPipe: NgxMatTimepickerTimeLocalizerPipe) {
+    }
+
+    ngOnInit(): void {
+        this._formatTime();
     }
 
     changeTimeByKeyboard(e: any): void {
@@ -72,11 +85,17 @@ export class NgxMatTimepickerDialControlComponent implements AfterViewInit, OnDe
     }
 
     ngAfterViewInit(): void {
-        this._elRef.nativeElement.querySelector("input").addEventListener("select", retainSelection, false);
+        this._dialInput = this._elRef.nativeElement.querySelector("input");
+        if (this._dialInput) {
+            this._dialInput.addEventListener("select", retainSelection, false);
+        }
     }
 
     ngOnDestroy(): void {
-        this._elRef.nativeElement.querySelector("input").removeEventListener("select", retainSelection);
+        if (this._dialInput) {
+            this._dialInput.removeEventListener("select", retainSelection);
+            this._dialInput = null;
+        }
     }
 
     onKeydown(e: any): void {
@@ -99,11 +118,60 @@ export class NgxMatTimepickerDialControlComponent implements AfterViewInit, OnDe
         this.focused.next();
     }
 
-    updateTime(): void {
+    updateTime(evt?: Event): void {
         if (this._selectedTime) {
             this.timeChanged.next(this._selectedTime);
             this.previousTime = this._selectedTime.time;
         }
+        if (evt?.target) {
+            const target = evt.target as HTMLInputElement;
+            const value = (+target.value).toString();
+            const isHoursControl = target.max === "23";
+            const properValueEntered = +value <= +target.max && target.value.length < 3;
+            if (!properValueEntered) {
+                target.value = target.dataset["previousVal"];
+                target.dispatchEvent(new Event("input", {bubbles: true}));
+                return;
+            }
+            target.dataset["previousVal"] = value;
+            const enteredTwoDigits = value.length === 2;
+            const firstDigitDifferentThanZero = value[0] !== "0";
+
+            if (value && isHoursControl && enteredTwoDigits && firstDigitDifferentThanZero) {
+                const inputs = Array.from(target.parentElement.parentElement.querySelectorAll("input"));
+                if (inputs.length > 1) {
+                    inputs[inputs.length - 1].focus();
+                }
+            }
+        }
+    }
+
+    onInputKeydown(evt: KeyboardEvent): void {
+        if (evt?.target && evt.code === "Backspace") {
+            const target = evt.target as HTMLInputElement;
+            const emptyValue = target.value === "";
+            const isMinutesControl = target.max === "59";
+            if (emptyValue && isMinutesControl) {
+                const inputs = Array.from(target.parentElement.parentElement.querySelectorAll("input"));
+                if (inputs.length > 1) {
+                    window.setTimeout(() => {
+                        inputs[0].focus();
+                    }, 0);
+                }
+            }
+        }
+    }
+
+    onBlur(): void {
+        this._formatTime();
+    }
+
+    private _formatTime(): void {
+        this.time = this._timeLocalizerPipe.transform(
+            this._timeParserPipe.transform(this.time, this.timeUnit),
+            this.timeUnit,
+            true
+        );
     }
 
     private _addTime(amount: number): string {
