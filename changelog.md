@@ -1,3 +1,8 @@
+# 21.0.1-iterative-2
+* Add keyboard input mode, toggleable with the clock face and remembered for the session
+* Keep hour and minute selection working when the dial control is disabled
+* Confirm the selected time with Enter and close the picker with Escape
+
 # 21.0.1-iterative-1
 * Provide NgxMatTimepickerTimeLocalizerPipe on the dial control
 

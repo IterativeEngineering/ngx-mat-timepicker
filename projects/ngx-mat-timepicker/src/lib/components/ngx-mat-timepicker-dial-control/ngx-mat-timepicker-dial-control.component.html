@@ -1,24 +1,18 @@
-@if (!isEditable) {
-  <input class="timepicker-dial__control timepicker-dial__item"
-    [ngClass]="{'active': isActive}"
-    [ngModel]="time | timeLocalizer: timeUnit: true"
-    (ngModelChange)="time = $event"
-    [disabled]="disabled"
-    (input)="updateTime()"
-    (focus)="saveTimeAndChangeTimeUnit($event, timeUnit)"
-    readonly
-    [ngxMatTimepickerAutofocus]="isActive"
-    >
-} @else {
+@if (!disabled) {
   <input class="timepicker-dial__control timepicker-dial__item timepicker-dial__control_editable"
     [ngClass]="{'active': isActive}"
-    [ngModel]="time | ngxMatTimepickerParser: timeUnit | timeLocalizer: timeUnit : true"
+    [ngModel]="time"
     (ngModelChange)="onModelChange($event)"
-    [disabled]="disabled"
-    (input)="updateTime()"
-    (focus)="saveTimeAndChangeTimeUnit($event, timeUnit)"
+    (input)="updateTime($event)"
+    (keydown)="onInputKeydown($event)"
+    (blur)="onBlur()"
     [ngxMatTimepickerAutofocus]="isActive"
-    (keydown)="onKeydown($event)"
-    (keypress)="changeTimeByKeyboard($event)">
-  }
-
+    type="number"
+    min="0"
+    [max]="timeUnit === NgxMatTimepickerUnits.HOUR ? 23 : 59">
+} @else {
+  <!-- Disabled inputs do not receive clicks, which the clock face needs to switch units. -->
+  <div (click)="saveTimeAndChangeTimeUnit($event, timeUnit)" class="fake-input" [class.active]="isActive">
+    <span>{{ time | ngxMatTimepickerParser: timeUnit | timeLocalizer: timeUnit : true }}</span>
+  </div>
+}

@@ -109,7 +109,16 @@ export class NgxMatTimepickerBaseDirective implements OnInit, OnDestroy {
     }
 
     @HostListener("keydown", ["$event"])
-    onKeydown(e: any): void {
+    onKeydown(e: KeyboardEvent): void {
+        if (e.key === "Enter") {
+            this.setTime();
+            return;
+        }
+        if (e.key === "Escape") {
+            this.close();
+            e.stopPropagation();
+            return;
+        }
         this._eventSrv.dispatchEvent(e);
         e.stopPropagation();
     }
