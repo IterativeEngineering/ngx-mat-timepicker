@@ -114,6 +114,11 @@ export class NgxMatTimepickerBaseDirective implements OnInit, OnDestroy {
             this.setTime();
             return;
         }
+        if (e.key === "Escape") {
+            this.close();
+            e.stopPropagation();
+            return;
+        }
         this._eventSrv.dispatchEvent(e);
         e.stopPropagation();
     }
