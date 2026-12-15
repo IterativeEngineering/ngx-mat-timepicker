@@ -31,7 +31,7 @@ import {DateTime} from "ts-luxon";
         }
     ],
     host: {
-        "[attr.disabled]": "disabled",
+        "[attr.disabled]": "disabled ? '' : null",
         "(blur)": "onTouched()"
     }
 })
